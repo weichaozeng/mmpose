@@ -132,3 +132,7 @@ docs/**/modelzoo.md
 *.pth
 
 *.DS_Store
+# local checkpoints & demo outputs
+ckpts/
+vis_results.jpg
+*.jpg
