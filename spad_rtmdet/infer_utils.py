@@ -108,6 +108,8 @@ def _pad_raw_chunk_repeat_last(raw_chunk: np.ndarray, target_t: int) -> np.ndarr
 def prepare_raw_chunk_for_spad(raw_chunk: np.ndarray, *, chunk_t: int, tail_pad_full: bool) -> np.ndarray | None:
     if raw_chunk.shape[0] == 0:
         return None
+    if raw_chunk.shape[0] < chunk_t and not tail_pad_full:
+        return None
     if tail_pad_full and raw_chunk.shape[0] < chunk_t:
         raw_chunk = _pad_raw_chunk_repeat_last(raw_chunk, chunk_t)
     return raw_chunk

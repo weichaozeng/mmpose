@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 
 import cv2
@@ -15,11 +14,9 @@ from spad_rtmdet.infer_utils import (
     build_vis_frame,
     default_test_name_from_json,
     eval_dir,
-    evaluate_predictions,
     frame_record_from_result,
     init_tracker,
     iter_raw_video_sources_from_sample_path,
-    json_default,
     model_name_from_ckpt,
     prepare_raw_chunk_for_spad,
     resolve_device,
@@ -48,7 +45,12 @@ def parse_args():
     ap.add_argument("--spad_subsampling", type=int, default=320)
     ap.add_argument("--cube_chunk_t", type=int, default=0)
     ap.add_argument("--cube_chunk_stride", type=int, default=0)
-    ap.add_argument("--tail_pad", action=argparse.BooleanOptionalAction, default=False)
+    ap.add_argument(
+        "--tail_pad",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="Pad the final short chunk to full length. By default, incomplete tail chunks are dropped.",
+    )
     ap.add_argument("--ppb_bocpd_gamma", type=float, default=5e-4)
     ap.add_argument("--ppb_quantile", type=float, default=1.0)
     ap.add_argument("--ppb_normalize", action=argparse.BooleanOptionalAction, default=True)
@@ -239,19 +241,6 @@ def main():
         save_prediction_json(sample_payload, pred_root / f"{sample_name}.json")
         if save_vis and args.vis == "video" and vis_root is not None and sample_vis_frames:
             _save_video(sample_vis_frames, vis_root / f"{sample_name}.mp4", frame_rate=args.frame_rate)
-
-    summary = evaluate_predictions(
-        split_json=args.test_json,
-        pred_dir=pred_root,
-        pred_bbox_format="xyxy",
-        gt_bbox_format="xyxy",
-        gt_format="gendata",
-        align_gt="time",
-        spad_per_gt=float(getattr(model.preprocessor, "subsampling", args.spad_subsampling)),
-        class_aware=False,
-    )
-    with (pred_root.parent / f"{pred_root.name}.summary.json").open("w", encoding="utf-8") as f:
-        json.dump(summary, f, ensure_ascii=False, indent=2, default=json_default)
 
 
 if __name__ == "__main__":
