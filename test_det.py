@@ -59,6 +59,12 @@ def parse_args():
     ap.add_argument("--device", type=str, default="", help="Torch device")
     ap.add_argument("--bbox_thr", type=float, default=0.3)
     ap.add_argument("--nms_thr", type=float, default=0.3)
+    ap.add_argument(
+        "--input_gamma",
+        type=float,
+        default=1.0,
+        help="Optional gamma for detector input after SPAD reconstruction. 1.0 disables gamma correction.",
+    )
     ap.add_argument("--frame_rate", type=int, default=25)
     ap.add_argument("--tracker", type=str, default="none", choices=["none", "bytetrack", "botsort"])
     ap.add_argument("--vis", nargs="?", const="video", default="none", choices=["none", "image", "video"])
@@ -102,6 +108,15 @@ def _preprocessor_kwargs(args) -> dict:
         "normalize": bool(args.stea_normalize),
         "quantile": float(args.stea_quantile),
     }
+
+
+def _apply_input_gamma(frames_tchw: torch.Tensor, gamma: float) -> torch.Tensor:
+    gamma = float(gamma)
+    if gamma <= 0:
+        raise ValueError(f"--input_gamma must be positive, got {gamma}")
+    if abs(gamma - 1.0) < 1e-8:
+        return frames_tchw
+    return torch.pow(torch.clamp(frames_tchw, 0.0, 1.0), 1.0 / gamma)
 
 
 def _save_video(frames: list[np.ndarray], out_path: Path, frame_rate: int) -> None:
@@ -177,6 +192,7 @@ def main():
                     device=device,
                     clear_states=True,
                 )
+                frames_tchw = _apply_input_gamma(frames_tchw, args.input_gamma)
                 frames_bgr = rgb_frames_to_bgr_u8(frames_tchw)
                 chunk_record = {
                     "chunk_idx": int(chunk_idx),
