@@ -128,8 +128,8 @@ def main():
     tracker = init_tracker(args.tracker, frame_rate=args.frame_rate)
 
     ckpt_path = Path(args.det_ckpt)
-    model_name = f"{model_name_from_ckpt(ckpt_path)}_{args.preprocessor}"
-    test_name = default_test_name_from_json(Path(args.test_json))
+    model_name = f"{model_name_from_ckpt(ckpt_path)}"
+    test_name = f"default_test_name_from_json(Path(args.test_json))_{args.preprocessor}"
     pred_root = eval_dir(model_name, test_name)
     pred_root.mkdir(parents=True, exist_ok=True)
     save_vis = args.vis != "none"
